@@ -1,6 +1,10 @@
-import type { Match, PreferenceGender, Station, User, Gender, Availability } from "@prisma/client";
+import type { Match, PreferenceGender, User, Gender, Availability } from "@prisma/client";
 
-type GeoStation = Pick<Station, "id" | "latitude" | "longitude">;
+type GeoStation = {
+  id?: string;
+  latitude: number | string | { toString(): string } | null;
+  longitude: number | string | { toString(): string } | null;
+};
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -48,6 +52,52 @@ export function estimateTravelMinutesFromDistance(distanceKm: number | null): nu
 
 export function getTravelTimeBucket(travelMinutes: number): number {
   return Math.min(4, Math.max(1, Math.ceil(travelMinutes / 30)));
+}
+
+export function assessPairTravel(
+  stationA: GeoStation | null | undefined,
+  stationB: GeoStation | null | undefined,
+  maxTravelMinutes: number
+): { travelMinutes: number; travelTimeBucket: number } | null {
+  if (!stationA || !stationB) return null;
+  if (
+    stationA.latitude == null ||
+    stationA.longitude == null ||
+    stationB.latitude == null ||
+    stationB.longitude == null
+  ) {
+    return null;
+  }
+
+  const travelMinutes = estimateTravelMinutesFromDistance(calculateDistanceKm(stationA, stationB));
+  if (travelMinutes === null || travelMinutes > maxTravelMinutes) return null;
+  return {
+    travelMinutes,
+    travelTimeBucket: getTravelTimeBucket(travelMinutes),
+  };
+}
+
+export function resolveMeetupStationId(input: {
+  stationA: GeoStation | null | undefined;
+  stationB: GeoStation | null | undefined;
+  stationAId: string | null;
+  stationBId: string | null;
+  candidates: GeoStation[];
+  maxTravelMinutes: number;
+}): { meetupStationId: string; travelMinutes: number; travelTimeBucket: number } | null {
+  const stationA = input.stationA ?? null;
+  const stationB = input.stationB ?? null;
+  const travel = assessPairTravel(stationA, stationB, input.maxTravelMinutes);
+  if (!travel || !stationA || !stationB) return null;
+
+  const middle = findMiddleStation(stationA, stationB, input.candidates);
+  const meetupStationId = middle?.id ?? input.stationAId ?? input.stationBId ?? null;
+  if (!meetupStationId) return null;
+  return {
+    meetupStationId,
+    travelMinutes: travel.travelMinutes,
+    travelTimeBucket: travel.travelTimeBucket,
+  };
 }
 
 export function isPreferenceMatch(
