@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { isChatWindowOpen } from "../app/lib/chat-window.ts";
 import { tokyoDateTimeLocalToIso } from "../app/lib/format-jp.ts";
+import {
+  matchNoticeHeadline,
+  matchNoticeKind,
+  selectMatchNotices,
+} from "../app/lib/match-notice.ts";
 import { toViewerMatch } from "../app/lib/match-view.ts";
 import { resolveMeetupStationId } from "../app/lib/matchmaking.ts";
 import { expireMatchIfTimedOut, expireTimedOutMatches } from "../app/lib/match-timeout.ts";
@@ -210,4 +216,41 @@ test("match view shows station and time without the other person's identity", ()
 
 test("availability times are stored as Japan time", () => {
   assert.equal(tokyoDateTimeLocalToIso("2026-12-01T19:00"), "2026-12-01T10:00:00.000Z");
+});
+
+test("opening the app can tell unconfirmed matches and open chat windows", () => {
+  const now = new Date("2026-12-01T10:30:00.000Z");
+  const pending = {
+    id: "pending",
+    status: "PENDING",
+    meetupAt: "2026-12-02T10:00:00.000Z",
+  };
+  const upcoming = {
+    id: "upcoming",
+    status: "MATCHED",
+    meetupAt: "2026-12-01T12:00:00.000Z",
+  };
+  const chatting = {
+    id: "chatting",
+    status: "MATCHED",
+    meetupAt: "2026-12-01T10:00:00.000Z",
+  };
+  const done = {
+    id: "done",
+    status: "COMPLETED",
+    meetupAt: "2026-12-01T08:00:00.000Z",
+  };
+
+  assert.equal(matchNoticeKind(pending, now), "pending");
+  assert.equal(matchNoticeKind(upcoming, now), "meetup");
+  assert.equal(matchNoticeKind(chatting, now), "chat");
+  assert.equal(matchNoticeKind(done, now), null);
+  assert.equal(isChatWindowOpen(new Date(chatting.meetupAt), now), true);
+  assert.deepEqual(
+    selectMatchNotices([pending, upcoming, chatting, done], now).map((item) => item.kind),
+    ["pending", "meetup", "chat"]
+  );
+  assert.equal(matchNoticeHeadline(["pending", "meetup"]), "確認していないマッチがあります");
+  assert.equal(matchNoticeHeadline(["pending", "pending"]), "確認していないマッチが2件あります");
+  assert.equal(matchNoticeHeadline(["chat"]), "いまチャットできるマッチがあります");
 });
