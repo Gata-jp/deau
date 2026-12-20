@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { browserApi } from "../lib/browser-api";
 import { formatTokyo } from "../lib/format-jp";
+import { isChatWindowOpen } from "../lib/chat-window";
+import { matchNoticeKind } from "../lib/match-notice";
 import { MATCH_STATUS_LABEL, type MatchStatusLabel } from "../lib/match-status";
 
 type MatchSummary = {
@@ -93,6 +95,13 @@ export default function MatchesPage() {
                 </span>
               </div>
               <p className="mt-2 text-sm text-slate-600">{formatTokyo(match.meetupAt)}</p>
+              {matchNoticeKind(match) === "pending" ? (
+                <p className="mt-2 text-sm text-amber-800">参加の確認がまだです。</p>
+              ) : null}
+              {(match.status === "MATCHED" || match.status === "COMPLETED") &&
+              isChatWindowOpen(new Date(match.meetupAt), new Date()) ? (
+                <p className="mt-2 text-sm text-slate-700">いまチャットできます。</p>
+              ) : null}
             </Link>
           </li>
         ))}
