@@ -116,6 +116,7 @@ test("expired matches release slots only when the status change succeeds", async
           userAAvailabilityId: "slot-a",
           userBAvailabilityId: "slot-b",
         }),
+        findFirst: async () => null,
         updateMany: async () => ({ count: updateCount }),
       },
       availability: {
