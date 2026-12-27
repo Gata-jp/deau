@@ -1,7 +1,7 @@
 import { ApiError } from "./api";
 import { prisma } from "./prisma";
 import { createClient } from "@supabase/supabase-js";
-import { isProfileComplete } from "./profile";
+import { isProfileComplete, profileCompletionSelect } from "./profile";
 
 function getBearerToken(request: Request): string {
   const authHeader = request.headers.get("authorization");
@@ -64,7 +64,7 @@ export async function ensureActiveUser(userId: string) {
 export async function ensureProfileCompleted(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, birthDate: true, nearestStationId: true },
+    select: profileCompletionSelect,
   });
   if (!user || !isProfileComplete(user)) {
     throw new ApiError(403, "PROFILE_SETUP_REQUIRED", "Profile setup is required");

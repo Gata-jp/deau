@@ -79,13 +79,18 @@ export default function HomePage() {
         <p className="mx-auto max-w-2xl text-pretty text-lg leading-relaxed text-slate-600 sm:text-xl">
           写真なし。一期一会。直感的な出会いを
         </p>
-        <div className="pt-4">
+        <div className="flex flex-col items-center gap-4 pt-4">
           <Link
             href={cta.href}
             className="inline-flex min-w-72 items-center justify-center rounded-full bg-slate-900 px-8 py-4 text-base font-medium text-white transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
           >
             {isLoading ? "読み込み中..." : cta.label}
           </Link>
+          {isLoggedIn && !isLoading ? (
+            <Link href="/matches" className="text-sm font-medium text-slate-600 underline">
+              マッチを見る
+            </Link>
+          ) : null}
         </div>
         {needsProfileSetup ? (
           <p className="text-sm text-amber-700">プロフィール未設定のため、設定画面へ移動します。</p>

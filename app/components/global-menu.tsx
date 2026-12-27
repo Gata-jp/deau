@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, UserCog, Settings, X } from "lucide-react";
+import { CalendarDays, Menu, MessageCircle, Settings, UserCog, X } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 export function GlobalMenu() {
@@ -48,6 +48,20 @@ export function GlobalMenu() {
 
       {open ? (
         <div className="mt-2 w-64 rounded-2xl border border-gray-200 bg-white p-2 shadow-lg">
+          <Link
+            href="/availability"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100"
+          >
+            <CalendarDays className="size-4 text-gray-500" />
+            空き日程
+          </Link>
+          <Link
+            href="/matches"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100"
+          >
+            <MessageCircle className="size-4 text-gray-500" />
+            マッチ
+          </Link>
           <Link
             href="/profile/setup"
             className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-100"

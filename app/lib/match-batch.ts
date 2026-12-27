@@ -4,12 +4,11 @@ import {
   calculateDistanceKm,
   estimateTravelMinutesFromDistance,
   findBestAvailabilityOverlap,
-  findMiddleStation,
   getAgeAtDate,
-  getTravelTimeBucket,
   getWaitDays,
   isAgeDifferenceAllowed,
   isPreferenceMatch,
+  resolveMeetupStationId,
 } from "./matchmaking";
 import { expireTimedOutMatches } from "./match-timeout";
 
@@ -200,22 +199,15 @@ function buildCandidate(
 
   const regionPriority = samePrefecture ? 0 : 1;
 
-  let travelMinutes: number | null = null;
-  let travelTimeBucket: number | null = null;
-  let meetupStationId: string | null = tokyoStation?.id ?? null;
-
-  if (userA.nearestStation && userB.nearestStation) {
-    const distanceKm = calculateDistanceKm(userA.nearestStation, userB.nearestStation);
-    travelMinutes = estimateTravelMinutesFromDistance(distanceKm);
-    if (travelMinutes !== null && travelMinutes > MAX_TRAVEL_MINUTES) return null;
-    if (travelMinutes !== null) {
-      travelTimeBucket = getTravelTimeBucket(travelMinutes);
-    }
-    const middle = findMiddleStation(userA.nearestStation, userB.nearestStation, stationCandidates);
-    meetupStationId = middle?.id ?? userA.nearestStationId ?? userB.nearestStationId ?? meetupStationId;
-  }
-
-  if (!meetupStationId) return null;
+  const meetup = resolveMeetupStationId({
+    stationA: userA.nearestStation,
+    stationB: userB.nearestStation,
+    stationAId: userA.nearestStationId,
+    stationBId: userB.nearestStationId,
+    candidates: stationCandidates,
+    maxTravelMinutes: MAX_TRAVEL_MINUTES,
+  });
+  if (!meetup) return null;
 
   let tokyoMinutesA: number | null = null;
   let tokyoMinutesB: number | null = null;
@@ -238,9 +230,9 @@ function buildCandidate(
     userB,
     meetupAt: overlap.overlapStart,
     overlapMinutes: overlap.overlapMinutes,
-    travelMinutes: travelMinutes ?? 999,
-    travelTimeBucket: travelTimeBucket ?? 99,
-    meetupStationId,
+    travelMinutes: meetup.travelMinutes,
+    travelTimeBucket: meetup.travelTimeBucket,
+    meetupStationId: meetup.meetupStationId,
     userAAvailabilityId: overlap.slotA.id,
     userBAvailabilityId: overlap.slotB.id,
     userAAgeAtMatch,

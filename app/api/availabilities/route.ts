@@ -1,8 +1,32 @@
-import { NextResponse } from "next/server";
 import { prisma } from "../../lib/prisma";
 import { handleApiError, ok, ApiError } from "../../lib/api";
 import { createAvailabilitySchema } from "../../lib/validators";
 import { ensureActiveUser, ensureProfileCompleted, getAuthUserId } from "../../lib/auth";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  try {
+    const userId = await getAuthUserId(request);
+    await ensureActiveUser(userId);
+    await ensureProfileCompleted(userId);
+
+    const availabilities = await prisma.availability.findMany({
+      where: { userId },
+      orderBy: { startAt: "asc" },
+      select: {
+        id: true,
+        startAt: true,
+        endAt: true,
+        isBooked: true,
+      },
+    });
+
+    return ok({ availabilities });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
 
 export async function POST(request: Request) {
   try {
