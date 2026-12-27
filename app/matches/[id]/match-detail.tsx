@@ -230,7 +230,11 @@ export function MatchDetail({ id }: { id: string }) {
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-slate-900">チャット</h2>
         <p className="text-sm text-slate-600">
-          {chatOpen ? "いま送信できます。" : "送信できるのは集合時刻から1時間のあいだだけです。"}
+          {match.status === "PENDING"
+            ? "チャットは参加を確認したあと、集合時刻から1時間だけ開けます。"
+            : chatOpen
+              ? "いま送信できます。"
+              : "送信できるのは集合時刻から1時間のあいだだけです。"}
         </p>
         <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
           {messages.length === 0 ? <p className="text-sm text-slate-500">まだメッセージはありません。</p> : null}

@@ -4,12 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CalendarDays, Menu, MessageCircle, Settings, UserCog, X } from "lucide-react";
+import { browserApi } from "../lib/browser-api";
+import { selectMatchNotices } from "../lib/match-notice";
 import { supabase } from "../lib/supabase";
 
 export function GlobalMenu() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [noticeCount, setNoticeCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -17,8 +20,20 @@ export function GlobalMenu() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!cancelled) {
-        setIsLoggedIn(Boolean(session?.access_token));
+      if (cancelled) return;
+      const loggedIn = Boolean(session?.access_token);
+      setIsLoggedIn(loggedIn);
+      if (!loggedIn) {
+        setNoticeCount(0);
+        return;
+      }
+      try {
+        const data = await browserApi<{ matches: Array<{ id: string; status: string; meetupAt: string }> }>(
+          "/api/matches"
+        );
+        if (!cancelled) setNoticeCount(selectMatchNotices(data.matches).length);
+      } catch {
+        if (!cancelled) setNoticeCount(0);
       }
     }
     void loadSession();
@@ -40,10 +55,15 @@ export function GlobalMenu() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex size-10 items-center justify-center rounded-full border border-gray-200 bg-white/95 text-gray-700 shadow-sm backdrop-blur transition hover:bg-gray-50"
-        aria-label="メニューを開く"
+        className="relative inline-flex size-10 items-center justify-center rounded-full border border-gray-200 bg-white/95 text-gray-700 shadow-sm backdrop-blur transition hover:bg-gray-50"
+        aria-label={noticeCount > 0 ? `メニューを開く。確認するマッチが${noticeCount}件あります` : "メニューを開く"}
       >
         {open ? <X className="size-4" /> : <Menu className="size-4" />}
+        {!open && noticeCount > 0 ? (
+          <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-600 px-1 text-[10px] font-medium text-white">
+            {noticeCount}
+          </span>
+        ) : null}
       </button>
 
       {open ? (
@@ -61,6 +81,9 @@ export function GlobalMenu() {
           >
             <MessageCircle className="size-4 text-gray-500" />
             マッチ
+            {noticeCount > 0 ? (
+              <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{noticeCount}</span>
+            ) : null}
           </Link>
           <Link
             href="/profile/setup"
